@@ -258,3 +258,64 @@ App (перенос — в ЛР 6 вместе с авторизацией).
 - `.env.local` не попал в Git, `.env.example` — в Git.
 
 - Коммит: `Lab 6: add Supabase Auth and persistent transactions`
+
+
+## ЛР 7
+
+Завершён постоянный CRUD, добавлены связанный сценарий (категории), поиск и
+фильтрация, обработка ожидания и ошибок записи без потери введённых данных.
+
+Схема и RLS:
+- В `public.categories` добавлено поле `owner_id` (`null` у общих категорий,
+  по умолчанию `auth.uid()`).
+- Уникальность названия заменена с глобальной на уникальный индекс
+  по `(owner_id, lower(name))`.
+- Удалена публичная политика чтения категорий, у роли `anon` отозвано `select`.
+- Роли `authenticated` выданы права `select, insert, update, delete` на `categories`
+  и `transactions`.
+- Политики `categories`:
+  - select — `using (owner_id is null or owner_id = auth.uid())`;
+  - insert — `with check (owner_id = auth.uid())`;
+  - update — `using` и `with check` по `owner_id = auth.uid()`;
+  - delete — `using (owner_id = auth.uid())`.
+- Политики `transactions` пересозданы: select, insert, update, delete по `owner_id = auth.uid()`.
+- Связь `transactions.category_id → categories.id` с `on delete restrict`
+  не даёт удалить категорию, у которой есть операции.
+
+Клиент:
+- `src/types/category.ts`: поле `editable`.
+- `src/services/categories.ts`: `getCategories` возвращает признак личной категории;
+  добавлены `createCategory`, `renameCategory`, `deleteCategory` (проверка связи
+  с операциями, обработка кодов `23505` и `23503`).
+- `src/services/transactions.ts`: в `updateTransaction` и `deleteTransaction` добавлены
+  `.select('id')` и проверка, что строка действительно изменена или удалена.
+- `src/hooks/useCategories.ts`: добавлен словарь `names` (id → название).
+- `src/components/TransactionForm.tsx`: состояние `saving`, асинхронное сохранение,
+  блокировка полей через `fieldset disabled`, ошибка записи в форме без очистки полей.
+- `src/components/TransactionCard.tsx`, `src/pages/TransactionDetailsPage.tsx`:
+  название категории; в карточке операции состояние и ошибка удаления.
+- `src/pages/NewTransactionPage.tsx`, `EditTransactionPage.tsx`: переход только
+  после успешного `await` записи.
+- `src/pages/TransactionsPage.tsx`: поиск по названию и описанию, фильтры по категории
+  и типу, параметры в адресной строке (`useSearchParams`), кнопка «Сбросить».
+- `src/pages/CategoriesPage.tsx` (новый): добавление, переименование, удаление категорий
+  с проверкой названия и состояниями ожидания.
+- `src/app/AppLayout.tsx`: ссылка «Категории».
+- `src/App.tsx`: состояние загрузки операций (загрузка / ошибка / готово) с кнопкой
+  «Повторить», локальное обновление списка после создания, изменения и удаления,
+  маршрут `/categories`.
+- Удалён демонстрационный массив `src/data/transactions.ts`.
+
+Проверки:
+- создание, редактирование, удаление операции; обновление страницы (F5): данные не пропадают;
+- поиск по названию и выбор категории; после F5 фильтры сохранены в адресной строке;
+- Slow 3G в DevTools: на кнопках «Сохраняем…», повторное нажатие не создаёт дубль;
+- режим Offline: при сохранении появляется ошибка, поля формы остаются заполненными,
+  после возврата сети повторное сохранение проходит;
+- создание, переименование и удаление личной категории;
+- удаление категории с операциями отклоняется с сообщением;
+- общие категории не имеют кнопок изменения и удаления;
+- второй пользователь не видит чужих операций и личных категорий;
+- `npm run build` проходит без ошибок.
+
+- Коммит: `Lab 7: complete CRUD, categories scenario, search and filters, write error handling`

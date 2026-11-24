@@ -3,6 +3,7 @@ import type { Transaction } from '../types/transaction'
 
 type TransactionCardProps = {
   transaction: Transaction
+  categoryName?: string
 }
 
 const typeLabels: Record<Transaction['type'], string> = {
@@ -10,13 +11,11 @@ const typeLabels: Record<Transaction['type'], string> = {
   expense: 'Расход',
 }
 
-export function TransactionCard({ transaction }: TransactionCardProps) {
+export function TransactionCard({ transaction, categoryName }: TransactionCardProps) {
   return (
     <article className="transaction-card">
       <h2>
-        <Link to={`/transactions/${transaction.id}`}>
-          {transaction.title}
-        </Link>
+        <Link to={`/transactions/${transaction.id}`}>{transaction.title}</Link>
       </h2>
       <p>{transaction.description}</p>
       <p>
@@ -29,7 +28,7 @@ export function TransactionCard({ transaction }: TransactionCardProps) {
         </span>
       </p>
       <p>Дата: {transaction.date}</p>
-      <p>Категория: {transaction.category}</p>
+      <p>Категория: {categoryName ?? transaction.category}</p>
     </article>
   )
 }

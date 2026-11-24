@@ -13,6 +13,7 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
         <nav aria-label="Основная навигация">
           <NavLink to="/transactions" end>Операции</NavLink>
           <NavLink to="/transactions/new">Создать</NavLink>
+          <NavLink to="/categories">Категории</NavLink>
           <div className="user-info">
             <span>{userEmail}</span>
             <button type="button" onClick={() => supabase.auth.signOut()}>

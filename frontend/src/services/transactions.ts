@@ -43,7 +43,7 @@ export async function createTransaction(input: TransactionInput): Promise<string
 }
 
 export async function updateTransaction(id: string, input: TransactionInput): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('transactions')
     .update({
       title: input.title,
@@ -54,15 +54,19 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
       category_id: input.category,
     })
     .eq('id', id)
+    .select('id')
 
   if (error) throw new Error(`Не удалось обновить операцию: ${error.message}`)
+  if (!data || data.length === 0) throw new Error('Операция не найдена или нет прав на изменение.')
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('transactions')
     .delete()
     .eq('id', id)
+    .select('id')
 
   if (error) throw new Error(`Не удалось удалить операцию: ${error.message}`)
+  if (!data || data.length === 0) throw new Error('Операция не найдена или нет прав на удаление.')
 }

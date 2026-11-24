@@ -4,7 +4,7 @@ import type { Transaction, TransactionDraft, TransactionInput } from '../types/t
 
 type EditTransactionPageProps = {
   transactions: Transaction[]
-  onUpdate: (id: string, input: TransactionInput) => void
+  onUpdate: (id: string, input: TransactionInput) => Promise<void>
 }
 
 export function EditTransactionPage({ transactions, onUpdate }: EditTransactionPageProps) {
@@ -34,13 +34,12 @@ export function EditTransactionPage({ transactions, onUpdate }: EditTransactionP
   return (
     <section>
       <h1>Редактирование операции</h1>
-      {}
       <TransactionForm
         key={transaction.id}
         initialValues={initialValues}
-        onSave={(input) => {
-          onUpdate(transaction.id, input)
-          navigate(`/transactions/${transaction.id}`) 
+        onSave={async (input) => {
+          await onUpdate(transaction.id, input)
+          navigate(`/transactions/${transaction.id}`)
         }}
         onCancel={() => navigate(`/transactions/${transaction.id}`)}
       />

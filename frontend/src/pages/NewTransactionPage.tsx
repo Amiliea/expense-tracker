@@ -3,7 +3,7 @@ import { TransactionForm } from '../components/TransactionForm'
 import type { TransactionDraft, TransactionInput } from '../types/transaction'
 
 type NewTransactionPageProps = {
-  onCreate: (input: TransactionInput)=> Promise<string>
+  onCreate: (input: TransactionInput) => Promise<string>
 }
 
 export function NewTransactionPage({ onCreate }: NewTransactionPageProps) {
@@ -12,9 +12,9 @@ export function NewTransactionPage({ onCreate }: NewTransactionPageProps) {
   const initialValues: TransactionDraft = {
     title: '',
     description: '',
-    type: 'expense', 
+    type: 'expense',
     amount: '',
-    date: new Date().toISOString().split('T')[0], 
+    date: new Date().toISOString().split('T')[0],
     category: '',
   }
 
@@ -23,9 +23,9 @@ export function NewTransactionPage({ onCreate }: NewTransactionPageProps) {
       <h1>Создание операции</h1>
       <TransactionForm
         initialValues={initialValues}
-        onSave={(input) => {
-          const newId = onCreate(input)
-          navigate(`/transactions/${newId}`) 
+        onSave={async (input) => {
+          const newId = await onCreate(input)
+          navigate(`/transactions/${newId}`)
         }}
         onCancel={() => navigate('/transactions')}
       />

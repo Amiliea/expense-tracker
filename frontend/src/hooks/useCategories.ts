@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Category } from '../types/category'
 import { getCategories } from '../services/categories'
 
@@ -39,5 +39,13 @@ export function useCategories() {
     setAttempt((current) => current + 1)
   }
 
-  return { load, retry }
+  const names = useMemo(
+    () =>
+      new Map<string, string>(
+        load.status === 'success' ? load.data.map((c) => [c.id, c.name] as [string, string]) : [],
+      ),
+    [load],
+  )
+
+  return { load, retry, names }
 }

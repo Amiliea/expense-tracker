@@ -1,17 +1,34 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { TransactionCard } from '../components/TransactionCard'
+import { useCategories } from '../hooks/useCategories'
 import type { Transaction } from '../types/transaction'
 
-type TransactionsPageProps = {
-  transactions: Transaction[]
-}
+type TransactionsPageProps = { transactions: Transaction[] }
 
 export function TransactionsPage({ transactions }: TransactionsPageProps) {
-  const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all')
+  const [params, setParams] = useSearchParams()
+  const { load, names } = useCategories()
 
-  const visibleTransactions = transactions.filter(
-    (t) => filterType === 'all' || t.type === filterType
+  const q = params.get('q') ?? ''
+  const category = params.get('category') ?? ''
+  const typeParam = params.get('type')
+  const filterType = typeParam === 'income' || typeParam === 'expense' ? typeParam : 'all'
+
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
+
+  const needle = q.trim().toLowerCase()
+  const visible = transactions.filter(
+    (t) =>
+      (filterType === 'all' || t.type === filterType) &&
+      (category === '' || t.category === category) &&
+      (needle === '' ||
+        t.title.toLowerCase().includes(needle) ||
+        t.description.toLowerCase().includes(needle)),
   )
 
   return (
@@ -24,34 +41,54 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
       </div>
 
       <div className="filter-bar">
-        <label htmlFor="filter-type">Показать:</label>
+        <label htmlFor="filter-q">Поиск:</label>
+        <input
+          id="filter-q"
+          type="search"
+          value={q}
+          placeholder="Название или описание"
+          onChange={(e) => setParam('q', e.target.value)}
+        />
+
+        <label htmlFor="filter-category">Категория:</label>
+        <select
+          id="filter-category"
+          value={category}
+          onChange={(e) => setParam('category', e.target.value)}
+        >
+          <option value="">Все</option>
+          {load.status === 'success' &&
+            load.data.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+        </select>
+
+        <label htmlFor="filter-type">Тип:</label>
         <select
           id="filter-type"
           value={filterType}
-          onChange={(e) => {
-            const val = e.target.value
-            if (val === 'all' || val === 'income' || val === 'expense') {
-              setFilterType(val)
-            }
-          }}
+          onChange={(e) => setParam('type', e.target.value === 'all' ? '' : e.target.value)}
         >
           <option value="all">Все</option>
           <option value="income">Доходы</option>
           <option value="expense">Расходы</option>
         </select>
-        <button type="button" className="secondary" onClick={() => setFilterType('all')}>
+
+        <button type="button" className="secondary" onClick={() => setParams({}, { replace: true })}>
           Сбросить
         </button>
       </div>
 
       {transactions.length === 0 ? (
         <p>Операций пока нет. Создайте первую!</p>
-      ) : visibleTransactions.length === 0 ? (
-        <p>По вашему фильтру ничего не найдено.</p>
+      ) : visible.length === 0 ? (
+        <p>По вашему запросу ничего не найдено.</p>
       ) : (
         <div className="transaction-list">
-          {visibleTransactions.map((t) => (
-            <TransactionCard key={t.id} transaction={t} />
+          {visible.map((t) => (
+            <TransactionCard key={t.id} transaction={t} categoryName={names.get(t.category)} />
           ))}
         </div>
       )}
