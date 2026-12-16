@@ -319,3 +319,72 @@ App (перенос — в ЛР 6 вместе с авторизацией).
 - `npm run build` проходит без ошибок.
 
 - Коммит: `Lab 7: complete CRUD, categories scenario, search and filters, write error handling`
+
+
+## ЛР 8
+
+Создан отдельный backend на Node.js, TypeScript и Express. Реализованы проверка
+доступности API и расчёт личной сводки по данным проекта; сводка вызывается из React.
+
+Backend (`backend/`):
+- `package.json`, `tsconfig.json` (module и moduleResolution `NodeNext`, `types: ["node"]`),
+  `.env.example`, `.gitignore` (`node_modules`, `dist`, `.env`).
+- `src/config.ts` — чтение переменных окружения, остановка при их отсутствии.
+- `src/lib/supabase.ts` — клиент Supabase с токеном пользователя (RLS продолжает работать).
+- `src/middleware/auth.ts` — `requireAuth`: проверка заголовка `Authorization`, проверка токена через `auth.getUser`.
+- `src/middleware/errors.ts` — `HttpError`, `asyncHandler`, обработчики 404 и ошибок (единый JSON).
+- `src/routes/health.ts` — `GET /api/health`.
+- `src/routes/summary.ts` — `GET /api/summary` с проверкой параметров `from` и `to`, постраничное чтение операций.
+- `src/services/summary.ts` — расчёт сводки; суммы считаются в копейках, чтобы не накапливалась погрешность.
+- `src/app.ts`, `src/index.ts` — сборка приложения и запуск, CORS для `http://localhost:5173`.
+
+Frontend:
+- `src/types/summary.ts`, `src/services/api.ts` (запросы к API с токеном сессии, понятные сообщения об ошибках).
+- `src/hooks/useSummary.ts` — загрузка сводки, состояния loading / error / success, повтор запроса,
+  пересчёт при изменении списка операций.
+- `src/pages/SummaryPage.tsx` — сводка, индикатор доступности API, фильтр по датам.
+- `src/app/AppLayout.tsx` — ссылка «Сводка»; `src/App.tsx` — маршрут `/summary`.
+- Добавлена переменная `VITE_API_URL` (`.env.local`, `.env.example`).
+
+Проверки:
+- `GET /api/health` возвращает `status: "ok"`;
+- `GET /api/summary` без токена возвращает 401, неизвестный маршрут — 404;
+- сводка отображается на странице «Сводка», цифры совпадают с операциями;
+- после создания, изменения и удаления операции сводка меняется;
+- `from` позже `to` — понятное сообщение об ошибке;
+- при остановленном backend страница показывает «API недоступен» и «Сервер недоступен…», после запуска и «Повторить» данные возвращаются;
+- frontend и backend запускаются отдельно в двух терминалах;
+- `.env` не попал в Git, `.env.example` — в Git.
+
+- Коммит: `Lab 8: add Node.js Express backend with health check and summary API`
+
+## ЛР 9
+
+Соединены frontend, собственный backend и Supabase. Токен сессии передаётся из React
+в Node API, сервер проверяет пользователя, создаёт запись и строит личную сводку по данным БД.
+
+Backend:
+- `src/routes/transactions.ts` (новый) — `POST /api/transactions`: проверка тела запроса
+  (название, тип, сумма, дата, категория), проверка существования и доступности категории,
+  вставка в `transactions` с `owner_id` из проверенного токена, ответ 201 с созданной операцией.
+- `src/lib/validation.ts` (новый) — проверка существующей даты.
+- `src/app.ts` — подключены `express.json()` и маршрут `/api/transactions` за `requireAuth`.
+- `src/middleware/errors.ts` — ответ 400 `INVALID_JSON` на некорректный JSON.
+
+Frontend:
+- `src/services/api.ts` — общий `request` поддерживает POST с телом; добавлен `createTransactionViaApi`.
+- `src/services/transactions.ts` — `createTransaction` вызывает Node API вместо прямой записи в Supabase;
+  изменение, удаление и чтение списка по-прежнему идут в Supabase напрямую.
+
+Проверки:
+- создание операции через форму: в DevTools → Network запрос `POST localhost:3001/api/transactions`
+  (перед ним preflight 204), статус 201; запись видна в списке, сводке и в таблице Supabase с заполненным `owner_id`;
+- `GET /api/summary` и `POST /api/transactions` без токена, а также с неверным токеном, возвращают 401 и не отдают данные;
+- запрос с некорректными полями — 400 `VALIDATION_ERROR` со списком полей;
+- несуществующая категория — 400 `UNKNOWN_CATEGORY`;
+- `owner_id` в теле запроса игнорируется, запись создаётся на текущего пользователя;
+- второй пользователь не видит чужих операций в списке и в сводке;
+- при остановленном backend форма показывает «Сервер недоступен…», введённые данные не теряются;
+- `npm run build` во frontend и backend проходит без ошибок.
+
+- Коммит: `Lab 9: connect React, Node API and Supabase with token-based transaction creation`

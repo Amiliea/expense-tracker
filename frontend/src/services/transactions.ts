@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import type { Transaction, TransactionInput } from '../types/transaction'
+import { createTransactionViaApi } from './api'
 
 export async function getTransactions(): Promise<Transaction[]> {
   const { data, error } = await supabase
@@ -21,25 +22,8 @@ export async function getTransactions(): Promise<Transaction[]> {
 }
 
 export async function createTransaction(input: TransactionInput): Promise<string> {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Пользователь не авторизован')
-
-  const { data, error } = await supabase
-    .from('transactions')
-    .insert({
-      owner_id: user.id,
-      title: input.title,
-      description: input.description,
-      type: input.type,
-      amount: input.amount,
-      date: input.date,
-      category_id: input.category,
-    })
-    .select('id')
-    .single()
-
-  if (error) throw new Error(`Не удалось создать операцию: ${error.message}`)
-  return data.id
+  const created = await createTransactionViaApi(input)
+  return created.id
 }
 
 export async function updateTransaction(id: string, input: TransactionInput): Promise<void> {

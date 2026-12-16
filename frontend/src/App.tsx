@@ -11,6 +11,7 @@ import { AuthPage } from './pages/AuthPage'
 import { supabase } from './lib/supabase'
 import type { Transaction, TransactionInput } from './types/transaction'
 import './App.css'
+import { SummaryPage } from './pages/SummaryPage'
 import {
   getTransactions,
   createTransaction,
@@ -134,6 +135,7 @@ export default function App() {
             gate ?? <EditTransactionPage transactions={transactions} onUpdate={handleUpdate} />
           }
         />
+        <Route path="summary" element={gate ?? <SummaryPage transactions={transactions} />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
