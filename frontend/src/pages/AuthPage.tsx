@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { ThemeToggle } from '../components/ThemeToggle'
 
 export function AuthPage() {
   const [email, setEmail] = useState('')
@@ -27,7 +28,9 @@ export function AuthPage() {
   }
 
   return (
-  <section className="auth-page">
+    <>
+    <ThemeToggle className="floating-toggle" />
+     <section className="auth-page">
     <h1>{isSignUp ? 'Регистрация' : 'Вход'}</h1>
     <form onSubmit={handleSubmit}>
       <div>
@@ -66,4 +69,5 @@ export function AuthPage() {
       </button>
     </form>
   </section>
+    </>
 )}

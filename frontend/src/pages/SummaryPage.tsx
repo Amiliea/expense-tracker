@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSummary } from '../hooks/useSummary'
 import { getHealth } from '../services/api'
 import type { Transaction } from '../types/transaction'
+import { TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 
 type SummaryPageProps = { transactions: Transaction[] }
 type ApiStatus = 'checking' | 'ok' | 'down'
@@ -43,21 +44,18 @@ export function SummaryPage({ transactions }: SummaryPageProps) {
       </p>
 
       <div className="filter-bar">
-        <label htmlFor="sum-from">С даты:</label>
-        <input id="sum-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <label htmlFor="sum-to">По дату:</label>
-        <input id="sum-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            setFrom('')
-            setTo('')
-          }}
-        >
-          Сбросить
-        </button>
-      </div>
+  <div className="field">
+    <label htmlFor="sum-from">С даты</label>
+    <input id="sum-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+  </div>
+  <div className="field">
+    <label htmlFor="sum-to">По дату</label>
+    <input id="sum-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+  </div>
+  <button type="button" className="secondary" onClick={() => { setFrom(''); setTo('') }}>
+    Сбросить
+  </button>
+</div>
 
       {load.status === 'loading' && <p role="status">Считаем сводку...</p>}
 
@@ -70,19 +68,24 @@ export function SummaryPage({ transactions }: SummaryPageProps) {
 
       {load.status === 'success' && (
         <>
+        <div className="stat-grid">
+  <div className="stat income">
+    <span className="stat-icon"><TrendingUp size={20} /></span>
+    <span className="stat-label">Доходы</span>
+    <strong>{money(load.data.totals.income)}</strong>
+  </div>
+  <div className="stat expense">
+    <span className="stat-icon"><TrendingDown size={20} /></span>
+    <span className="stat-label">Расходы</span>
+    <strong>{money(load.data.totals.expense)}</strong>
+  </div>
+  <div className="stat balance">
+    <span className="stat-icon"><Wallet size={20} /></span>
+    <span className="stat-label">Баланс</span>
+    <strong>{money(load.data.totals.balance)}</strong>
+  </div>
+</div>
           <dl className="details-card">
-            <div className="details-row">
-              <dt>Доходы</dt>
-              <dd className="transaction-amount income">{money(load.data.totals.income)}</dd>
-            </div>
-            <div className="details-row">
-              <dt>Расходы</dt>
-              <dd className="transaction-amount expense">{money(load.data.totals.expense)}</dd>
-            </div>
-            <div className="details-row">
-              <dt>Баланс</dt>
-              <dd>{money(load.data.totals.balance)}</dd>
-            </div>
             <div className="details-row">
               <dt>Операций</dt>
               <dd>{load.data.totals.count}</dd>

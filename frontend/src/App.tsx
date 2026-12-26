@@ -11,7 +11,10 @@ import { AuthPage } from './pages/AuthPage'
 import { supabase } from './lib/supabase'
 import type { Transaction, TransactionInput } from './types/transaction'
 import './App.css'
+import AnalyticsPage from './pages/AnalyticsPage'
+import {ListSkeleton} from "./components/Skeleton";
 import { SummaryPage } from './pages/SummaryPage'
+import {useCategories} from "./hooks/useCategories";
 import {
   getTransactions,
   createTransaction,
@@ -35,6 +38,8 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  const { load: categoriesLoad } = useCategories()
+  const categories = categoriesLoad.status === 'success' ? categoriesLoad.data : []
 
   const userId = claims?.sub ?? null
 
@@ -87,7 +92,7 @@ export default function App() {
 
   const gate =
     loadState.status === 'loading' ? (
-      <p role="status">Загружаем операции...</p>
+      <ListSkeleton />
     ) : loadState.status === 'error' ? (
       <div role="alert">
         <p>{loadState.message}</p>
@@ -117,7 +122,10 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout userEmail={claims.email} />}>
         <Route index element={<Navigate to="/transactions" replace />} />
-
+        <Route
+        path="analytics"
+        element={<AnalyticsPage transactions={transactions} categories={categories} />}>
+        </Route>
         <Route
           path="transactions"
           element={gate ?? <TransactionsPage transactions={transactions} />}

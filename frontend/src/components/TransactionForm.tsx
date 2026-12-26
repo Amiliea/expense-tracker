@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { RefreshCw, Save } from 'lucide-react'
 import type { TransactionDraft } from '../types/transaction'
 import { useCategories } from '../hooks/useCategories'
 
@@ -65,9 +66,9 @@ export function TransactionForm(props: TransactionFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '400px' }}>
-      <fieldset disabled={saving} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div>
+    <form onSubmit={handleSubmit} noValidate className="tx-form">
+      <fieldset disabled={saving} className="tx-fieldset">
+        <div className="field full">
           <label htmlFor="tx-title">Название</label>
           <input
             id="tx-title"
@@ -77,7 +78,7 @@ export function TransactionForm(props: TransactionFormProps) {
           />
         </div>
 
-        <div>
+        <div className="field full">
           <label htmlFor="tx-desc">Описание</label>
           <textarea
             id="tx-desc"
@@ -86,7 +87,7 @@ export function TransactionForm(props: TransactionFormProps) {
           />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="tx-type">Тип операции</label>
           <select
             id="tx-type"
@@ -103,20 +104,22 @@ export function TransactionForm(props: TransactionFormProps) {
           </select>
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="tx-amount">Сумма (₽)</label>
           <input
             id="tx-amount"
             type="number"
+            inputMode="decimal"
             min="0.01"
             step="0.01"
             value={draft.amount}
             required
+            onWheel={(e) => e.currentTarget.blur()}
             onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
           />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="tx-date">Дата</label>
           <input
             id="tx-date"
@@ -127,7 +130,7 @@ export function TransactionForm(props: TransactionFormProps) {
           />
         </div>
 
-        <div>
+        <div className="field">
           <label htmlFor="tx-category">Категория</label>
           <select
             id="tx-category"
@@ -148,32 +151,36 @@ export function TransactionForm(props: TransactionFormProps) {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="field full category-status">
           {load.status === 'loading' && <p role="status">Загружаем категории...</p>}
           {load.status === 'error' && (
-            <div>
-              <p role="alert">{load.message}</p>
+            <div role="alert">
+              <p>{load.message}</p>
               <button type="button" onClick={retry}>Повторить</button>
             </div>
           )}
           {load.status === 'success' && categories.length === 0 && (
-            <div>
-              <p role="status">Категорий пока нет. Сохранение недоступно</p>
-              <button type="button" onClick={retry}>Повторить</button>
-            </div>
+            <p role="status">Категорий пока нет. Сохранение недоступно.</p>
           )}
+          <button
+            type="button"
+            className="secondary small"
+            onClick={retry}
+            disabled={load.status === 'loading'}
+          >
+            <RefreshCw size={15} /> Обновить справочник
+          </button>
         </div>
-
-        <button type="button" onClick={retry} disabled={load.status === 'loading'}>
-          Обновить справочник
-        </button>
       </fieldset>
 
-      {error && <p role="alert" style={{ color: 'red', margin: 0 }}>{error}</p>}
-      {saving && <p role="status" style={{ margin: 0 }}>Сохраняем...</p>}
+      {error && <p role="alert">{error}</p>}
+      {saving && <p role="status">Сохраняем...</p>}
 
-      <div style={{ display: 'flex', gap: '10px' }}>
+      <div className="form-actions">
         <button type="submit" disabled={!canSave || saving}>
-          {saving ? 'Сохраняем...' : 'Сохранить'}
+          <Save size={18} /> {saving ? 'Сохраняем...' : 'Сохранить'}
         </button>
         <button type="button" className="secondary" onClick={props.onCancel} disabled={saving}>
           Отмена

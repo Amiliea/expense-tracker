@@ -83,7 +83,7 @@ export function CategoriesPage() {
     <section>
       <h1>Категории</h1>
 
-      <form onSubmit={handleAdd} noValidate>
+      <form onSubmit={handleAdd} noValidate className="inline-form">
         <label htmlFor="cat-new">Новая категория</label>
         <input
           id="cat-new"

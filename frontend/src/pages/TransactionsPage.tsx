@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { TransactionCard } from '../components/TransactionCard'
 import { useCategories } from '../hooks/useCategories'
 import type { Transaction } from '../types/transaction'
+import { Plus } from 'lucide-react'
 
 type TransactionsPageProps = { transactions: Transaction[] }
 
@@ -36,50 +37,37 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
       <div className="page-header">
         <h1>Мои операции</h1>
         <Link to="/transactions/new" className="button-link">
-          + Новая операция
+            <Plus size={18} /> Новая операция
         </Link>
       </div>
 
       <div className="filter-bar">
-        <label htmlFor="filter-q">Поиск:</label>
-        <input
-          id="filter-q"
-          type="search"
-          value={q}
-          placeholder="Название или описание"
-          onChange={(e) => setParam('q', e.target.value)}
-        />
-
-        <label htmlFor="filter-category">Категория:</label>
-        <select
-          id="filter-category"
-          value={category}
-          onChange={(e) => setParam('category', e.target.value)}
-        >
-          <option value="">Все</option>
-          {load.status === 'success' &&
-            load.data.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-        </select>
-
-        <label htmlFor="filter-type">Тип:</label>
-        <select
-          id="filter-type"
-          value={filterType}
-          onChange={(e) => setParam('type', e.target.value === 'all' ? '' : e.target.value)}
-        >
-          <option value="all">Все</option>
-          <option value="income">Доходы</option>
-          <option value="expense">Расходы</option>
-        </select>
-
-        <button type="button" className="secondary" onClick={() => setParams({}, { replace: true })}>
-          Сбросить
-        </button>
-      </div>
+  <div className="field">
+    <label htmlFor="filter-q">Поиск</label>
+    <input id="filter-q" type="search" value={q} placeholder="Название или описание"
+      onChange={(e) => setParam('q', e.target.value)} />
+  </div>
+  <div className="field">
+    <label htmlFor="filter-category">Категория</label>
+    <select id="filter-category" value={category} onChange={(e) => setParam('category', e.target.value)}>
+      <option value="">Все</option>
+      {load.status === 'success' &&
+        load.data.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </select>
+  </div>
+  <div className="field">
+    <label htmlFor="filter-type">Тип</label>
+    <select id="filter-type" value={filterType}
+      onChange={(e) => setParam('type', e.target.value === 'all' ? '' : e.target.value)}>
+      <option value="all">Все</option>
+      <option value="income">Доходы</option>
+      <option value="expense">Расходы</option>
+    </select>
+  </div>
+  <button type="button" className="secondary" onClick={() => setParams({}, { replace: true })}>
+    Сбросить
+  </button>
+</div>
 
       {transactions.length === 0 ? (
         <p>Операций пока нет. Создайте первую!</p>
