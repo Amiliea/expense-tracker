@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { BarChart3, PlusCircle } from 'lucide-react'
 import type { Transaction } from '../types/transaction'
 import type { Category } from '../types/category'
