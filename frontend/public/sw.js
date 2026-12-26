@@ -1,8 +1,13 @@
-const CACHE = 'expense-tracker-v1'
+const CACHE = 'expense-tracker-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png']
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)))
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(SHELL))
+      .catch(() => {}),
+  )
   self.skipWaiting()
 })
 
@@ -20,12 +25,16 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
 
   const url = new URL(req.url)
+ 
   if (url.origin !== self.location.origin) return
 
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match('/')))
+    event.respondWith(
+      fetch(req).catch(async () => (await caches.match('/')) || Response.error()),
+    )
     return
   }
+
   event.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req)
@@ -36,7 +45,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res
         })
-        .catch(() => cached)
+        .catch(() => cached || Response.error())
       return cached || network
     }),
   )
