@@ -685,3 +685,82 @@ button.small { padding: 7px 14px; font-size: 0.85rem; }
 @media (max-width: 860px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } .charts-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .stat-value { font-size: 19px; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .stat, .chart-card, .empty-state { animation: none; } }
+
+.bottom-nav { display: none; }
+
+@media (max-width: 640px) {
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header nav { display: flex; align-items: center; margin-left: auto; width: auto; }
+  header nav a.nav-link { display: none; }
+  .user-email { display: none; }
+  .app-notice { display: none; }
+
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 50;
+    padding: 8px 6px;
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(100, 100, 140, 0.2);
+    box-shadow: 0 10px 30px rgba(30, 20, 80, 0.2);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+  [data-theme='dark'] .bottom-nav {
+    background: rgba(24, 22, 40, 0.88);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+
+  .bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 2px;
+    min-height: 52px;
+    border-radius: 18px;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    color: inherit;
+    opacity: 0.6;
+    transition: background 0.2s, opacity 0.2s, transform 0.15s;
+  }
+  .bottom-nav a:active { transform: scale(0.94); }
+  .bottom-nav a.active {
+    opacity: 1;
+    color: #fff;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+  }
+
+  .bottom-nav a.fab,
+  .bottom-nav a.fab.active {
+    background: none;
+    color: inherit;
+    opacity: 1;
+  }
+  .bottom-nav .fab-icon {
+    width: 52px;
+    height: 52px;
+    margin-top: -26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.5);
+  }
+}
+
+@media (min-width: 641px) {
+  .bottom-nav { display: none; }
+}
