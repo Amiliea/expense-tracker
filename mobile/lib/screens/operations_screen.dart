@@ -5,6 +5,7 @@ import '../data/repository.dart';
 import '../models/category_info.dart';
 import '../models/transaction_item.dart';
 import '../theme.dart';
+import 'add_transaction_screen.dart';
 
 final _money = NumberFormat.decimalPattern('ru');
 
@@ -58,6 +59,15 @@ class _OperationsScreenState extends State<OperationsScreen> {
     } catch (_) {
       
     }
+  }
+
+    Future<void> _add(bool income) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddTransactionScreen(initialIncome: income),
+      ),
+    );
+    if (saved == true && mounted) await _reload();
   }
 
   @override
@@ -140,13 +150,13 @@ class _OperationsScreenState extends State<OperationsScreen> {
                 icon: Icons.add_rounded,
                 color: Palette.income,
                 label: 'Добавить\nдоход',
-                onTap: () => _soon(context, 'Добавление дохода'),
+                onTap: () => _add(true),
               ),
               _QuickAction(
                 icon: Icons.remove_rounded,
                 color: Palette.expense,
                 label: 'Добавить\nрасход',
-                onTap: () => _soon(context, 'Добавление расхода'),
+                onTap: () => _add(false),
               ),
               _QuickAction(
                 icon: Icons.swap_horiz_rounded,
