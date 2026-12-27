@@ -1,5 +1,7 @@
-import { NavLink, Outlet } from 'react-router'
-import { BarChart3, LogOut, Plus, Receipt, Tags, TrendingUp, Wallet } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import {
+  BarChart3, Ellipsis, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet,
+} from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ThemeToggle } from '../components/ThemeToggle'
 
@@ -8,6 +10,9 @@ type AppLayoutProps = {
 }
 
 export function AppLayout({ userEmail }: AppLayoutProps) {
+  const { pathname } = useLocation()
+  const moreActive = pathname.startsWith('/categories') || pathname.startsWith('/summary')
+
   return (
     <div className="app">
       <header>
@@ -25,6 +30,9 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           </NavLink>
           <NavLink className="nav-link" to="/analytics">
             <BarChart3 size={18} /><span className="nav-label">Аналитика</span>
+          </NavLink>
+          <NavLink className="nav-link" to="/goals">
+            <Target size={18} /><span className="nav-label">Цели</span>
           </NavLink>
           <NavLink className="nav-link" to="/categories">
             <Tags size={18} /><span className="nav-label">Категории</span>
@@ -70,13 +78,13 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           <span className="fab-icon"><Plus size={26} /></span>
           <span>Добавить</span>
         </NavLink>
-        <NavLink to="/categories">
-          <Tags size={22} />
-          <span>Категории</span>
+        <NavLink to="/goals">
+          <Target size={22} />
+          <span>Цели</span>
         </NavLink>
-        <NavLink to="/summary">
-          <TrendingUp size={22} />
-          <span>Сводка</span>
+        <NavLink to="/more" className={({ isActive }) => (isActive || moreActive ? 'active' : '')}>
+          <Ellipsis size={22} />
+          <span>Ещё</span>
         </NavLink>
       </nav>
     </div>

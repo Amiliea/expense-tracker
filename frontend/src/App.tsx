@@ -14,6 +14,8 @@ import { ListSkeleton } from './components/Skeleton'
 import { UndoToast } from './components/UndoToast'
 import { useCategories } from './hooks/useCategories'
 import { useUndoDelete } from './hooks/useUndoDelete'
+import {GoalsPage} from "./pages/GoalsPage";
+import {MorePage} from "./pages/MorePage";
 import { supabase } from './lib/supabase'
 import type { Transaction, TransactionInput } from './types/transaction'
 import './App.css'
@@ -162,6 +164,8 @@ export default function App() {
           />
           <Route path="summary" element={gate ?? <SummaryPage transactions={transactions} />} />
           <Route path="categories" element={<CategoriesPage />} />
+          <Route path="goals" element={<GoalsPage />} />
+          <Route path="more" element={<MorePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
