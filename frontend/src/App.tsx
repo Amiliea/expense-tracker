@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { Repeat, X } from 'lucide-react'
 import { AppLayout } from './app/AppLayout'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { TransactionDetailsPage } from './pages/TransactionDetailsPage'
@@ -10,13 +11,14 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { AuthPage } from './pages/AuthPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import { SummaryPage } from './pages/SummaryPage'
+import { GoalsPage } from './pages/GoalsPage'
+import { MorePage } from './pages/MorePage'
+import { AccountsPage } from './pages/AccountsPage'
+import { RecurringPage } from './pages/RecurringPage'
 import { ListSkeleton } from './components/Skeleton'
 import { UndoToast } from './components/UndoToast'
 import { useCategories } from './hooks/useCategories'
 import { useUndoDelete } from './hooks/useUndoDelete'
-import {GoalsPage} from "./pages/GoalsPage";
-import {MorePage} from "./pages/MorePage";
-import {AccountsPage} from "./pages/AccountsPaage";
 import { supabase } from './lib/supabase'
 import type { Transaction, TransactionInput } from './types/transaction'
 import './App.css'
@@ -26,6 +28,7 @@ import {
   updateTransaction,
   deleteTransaction,
 } from './services/transactions'
+import { runDueRules } from './services/recurring'
 
 type Claims = { sub: string; email?: string }
 type LoadState =
@@ -44,9 +47,12 @@ export default function App() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  const [recurringNotice, setRecurringNotice] = useState<string | null>(null)
+  const recurringRan = useRef(false)
 
   const { load: categoriesLoad } = useCategories()
   const categories = categoriesLoad.status === 'success' ? categoriesLoad.data : []
+
   const undoDelete = useUndoDelete((id) => handleDelete(id))
 
   const userId = claims?.sub ?? null
@@ -90,6 +96,16 @@ export default function App() {
     }
   }, [userId, reloadKey])
 
+  useEffect(() => {
+    recurringRan.current = false
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId || loadState.status !== 'ready' || recurringRan.current) return
+    recurringRan.current = true
+    void runRecurring()
+  }, [userId, loadState.status])
+
   if (loadingAuth) {
     return <p style={{ padding: 32 }}>Загрузка...</p>
   }
@@ -109,6 +125,24 @@ export default function App() {
         </button>
       </div>
     ) : null
+
+  async function runRecurring(): Promise<void> {
+    try {
+      const result = await runDueRules(async (input) => {
+        const id = await createTransaction(input)
+        setTransactions((prev) => byDateDesc([{ id, ...input }, ...prev]))
+        return id
+      })
+      if (result.created > 0 || result.errors.length > 0) {
+        const parts: string[] = []
+        if (result.created > 0) parts.push(`Создано повторяющихся операций: ${result.created}`)
+        if (result.errors.length > 0) parts.push(`Не удалось: ${result.errors[0]}`)
+        setRecurringNotice(parts.join('. '))
+      }
+    } catch {
+      
+    }
+  }
 
   async function handleCreate(input: TransactionInput): Promise<string> {
     const id = await createTransaction(input)
@@ -150,7 +184,10 @@ export default function App() {
               )
             }
           />
-          <Route path="transactions/new" element={<NewTransactionPage onCreate={handleCreate} transactions={transactions}/>} />
+          <Route
+            path="transactions/new"
+            element={<NewTransactionPage onCreate={handleCreate} transactions={transactions} />}
+          />
           <Route
             path="transactions/:id"
             element={
@@ -166,7 +203,8 @@ export default function App() {
           <Route path="summary" element={gate ?? <SummaryPage transactions={transactions} />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="goals" element={<GoalsPage />} />
-          <Route path="accounts" element={<AccountsPage transactions={transactions} />} />
+          <Route path="accounts" element={gate ?? <AccountsPage transactions={transactions} />} />
+          <Route path="recurring" element={<RecurringPage onChanged={runRecurring} />} />
           <Route path="more" element={<MorePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -179,6 +217,21 @@ export default function App() {
         onUndo={undoDelete.undo}
         onDismissError={undoDelete.dismissError}
       />
+
+      {recurringNotice && (
+        <div className="toast" role="status">
+          <Repeat size={18} />
+          <span className="toast-text">{recurringNotice}</span>
+          <button
+            type="button"
+            className="toast-undo"
+            onClick={() => setRecurringNotice(null)}
+            aria-label="Закрыть"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
     </>
   )
 }

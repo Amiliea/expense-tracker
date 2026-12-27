@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import {
-  BarChart3, Ellipsis, Landmark, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet,
+  BarChart3, Ellipsis, Landmark, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet, Repeat
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -14,7 +14,8 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
   const moreActive =
     pathname.startsWith('/categories') ||
     pathname.startsWith('/summary') ||
-    pathname.startsWith('/accounts')
+    pathname.startsWith('/accounts') ||
+    pathname.startsWith('/recurring')
 
   return (
     <div className="app">
@@ -24,7 +25,6 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           <span className="brand">Expense Tracker</span>
         </p>
 
-        {/* Верхнее меню: на телефоне ссылки скрыты, остаются тема и выход */}
         <nav aria-label="Основная навигация">
           <NavLink className="nav-link" to="/transactions" end>
             <Receipt size={18} /><span className="nav-label">Операции</span>
@@ -41,6 +41,9 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           <NavLink className="nav-link" to="/accounts">
             <Landmark size={18} /><span className="nav-label">Счета</span>
           </NavLink>
+          <NavLink className="nav-link" to="/recurring">
+  <Repeat size={18} /><span className="nav-label">Повторы</span>
+</NavLink>
           <NavLink className="nav-link" to="/categories">
             <Tags size={18} /><span className="nav-label">Категории</span>
           </NavLink>

@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
-import { ChevronRight, Landmark, Tags, TrendingUp } from 'lucide-react'
-
+import { ChevronRight, Landmark, Repeat, Tags, TrendingUp } from 'lucide-react'
 
 const items = [
+  { to: '/accounts', icon: Landmark, title: 'Счета', hint: 'Наличные, карты, балансы' },
+  { to: '/recurring', icon: Repeat, title: 'Повторяющиеся', hint: 'Аренда, подписки, зарплата' },
   { to: '/categories', icon: Tags, title: 'Категории', hint: 'Цвета, иконки, свои категории' },
   { to: '/summary', icon: TrendingUp, title: 'Сводка', hint: 'Итоги с сервера (Node API)' },
-  { to: '/accounts', icon: Landmark, title: 'Счета', hint: 'Наличные, карты, балансы' },
 ]
 
 export function MorePage() {
