@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Transaction, TransactionInput } from '../types/transaction'
 import { createTransactionViaApi } from './api'
+import {removeAllAttachments} from './attachments'
 
 export async function getTransactions(): Promise<Transaction[]> {
   const { data, error } = await supabase
@@ -55,4 +56,5 @@ export async function deleteTransaction(id: string): Promise<void> {
 
   if (error) throw new Error(`Не удалось удалить операцию: ${error.message}`)
   if (!data || data.length === 0) throw new Error('Операция не найдена или нет прав на удаление.')
+  await removeAllAttachments(id).catch(() => {})
 }

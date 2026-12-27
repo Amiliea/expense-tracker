@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router'
 import { useCategories } from '../hooks/useCategories'
 import type { Transaction } from '../types/transaction'
+import {TransactionAttachments} from '../components/TransactionAttachments'
 
 type TransactionDetailsPageProps = {
   transactions: Transaction[]
@@ -79,6 +80,7 @@ export function TransactionDetailsPage({ transactions, onDelete }: TransactionDe
         </button>
       </div>
       {deleteError && <p role="alert">{deleteError}</p>}
+      <TransactionAttachments transactionId={transaction.id} />
     </section>
   )
 }
