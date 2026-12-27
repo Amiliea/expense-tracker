@@ -904,3 +904,41 @@ button.small { padding: 7px 14px; font-size: 0.85rem; }
   .cat-row > .cat-actions { width: 100%; animation: cardIn 0.2s ease; }
   .cat-actions button { flex: 1; min-height: 44px; padding: 10px 14px; font-size: 15px; }
 }
+
+button.swatch {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  max-width: 40px;
+  max-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+}
+
+button.icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+
+button.icon-choice {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+button.tx-delete {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
