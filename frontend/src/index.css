@@ -850,3 +850,57 @@ button.small { padding: 7px 14px; font-size: 0.85rem; }
 .cat-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cat-edit { width: 100%; display: grid; gap: 12px; }
 .cat-error { width: 100%; margin: 0; }
+
+.icon-btn,
+.logo,
+.tx-icon,
+.swatch,
+.icon-choice,
+.cat-badge,
+.top-rank,
+.empty-icon,
+.fab-icon,
+.theme-toggle,
+.bottom-nav .fab-icon {
+  flex: none;           
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;  
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.icon-btn svg,
+.logo svg,
+.tx-icon svg,
+.cat-badge svg,
+.swatch svg,
+.fab-icon svg {
+  flex: none;
+}
+
+.tx-body,
+.cat-name,
+.top-main,
+.toast-text,
+.legend-name {
+  min-width: 0;
+}
+
+.cat-row { flex-wrap: wrap; }
+.cat-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.cat-name small {
+  display: block; margin: 2px 0 0; font-size: 13px; font-weight: 400; opacity: 0.6;
+}
+.cat-chevron { display: none; }
+
+@media (max-width: 640px) {
+  .cat-row.tappable .cat-main { cursor: pointer; }
+  .cat-chevron {
+    display: block; flex: none; margin-left: auto; opacity: 0.6; transition: transform 0.2s;
+  }
+  .cat-row.open .cat-chevron { transform: rotate(180deg); }
+
+  .cat-row:not(.open) > .cat-actions { display: none; }
+  .cat-row > .cat-actions { width: 100%; animation: cardIn 0.2s ease; }
+  .cat-actions button { flex: 1; min-height: 44px; padding: 10px 14px; font-size: 15px; }
+}

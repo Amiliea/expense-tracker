@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useCategories } from '../hooks/useCategories'
 import { createCategory, updateCategory, deleteCategory } from '../services/categories'
 import type { Category } from '../types/category'
 import { CategoryPicker } from '../components/CategoryPicker'
-import { CATEGORY_COLORS, CategoryBadge, DEFAULT_ICON, categoryColor } from '../lib/categoryStyle'
+import {
+  CATEGORY_COLORS,
+  CategoryBadge,
+  DEFAULT_ICON,
+  categoryColor,
+  categoryIconKey,
+} from '../lib/categoryStyle'
 
 function validateName(raw: string, all: Category[], excludeId?: string): string | null {
   const name = raw.trim()
@@ -25,6 +32,7 @@ export function CategoriesPage() {
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
 
+  const [openId, setOpenId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [editColor, setEditColor] = useState(CATEGORY_COLORS[0])
@@ -64,6 +72,7 @@ export function CategoriesPage() {
     try {
       await updateCategory(id, { name: editName.trim(), color: editColor, icon: editIcon })
       setEditingId(null)
+      setOpenId(null)
       retry()
     } catch (e) {
       setRowError({ id, message: e instanceof Error ? e.message : 'Не удалось сохранить.' })
@@ -86,6 +95,11 @@ export function CategoriesPage() {
     }
   }
 
+  function toggle(c: Category) {
+    if (!c.editable) return
+    setOpenId((current) => (current === c.id ? null : c.id))
+  }
+
   return (
     <section>
       <h1>Категории</h1>
@@ -93,7 +107,10 @@ export function CategoriesPage() {
       <form onSubmit={handleAdd} noValidate className="cat-form">
         <label htmlFor="cat-new">Новая категория</label>
         <div className="cat-form-row">
-          <CategoryBadge category={{ id: 'new', name: newName, color: newColor, icon: newIcon }} size={44} />
+          <CategoryBadge
+            category={{ id: 'new', name: newName, color: newColor, icon: newIcon }}
+            size={44}
+          />
           <input
             id="cat-new"
             value={newName}
@@ -126,7 +143,10 @@ export function CategoriesPage() {
       {load.status === 'success' && (
         <ul className="cat-list">
           {all.map((c) => (
-            <li key={c.id} className="cat-row">
+            <li
+              key={c.id}
+              className={`cat-row${c.editable ? ' tappable' : ''}${openId === c.id ? ' open' : ''}`}
+            >
               {editingId === c.id ? (
                 <div className="cat-edit">
                   <div className="cat-form-row">
@@ -166,11 +186,27 @@ export function CategoriesPage() {
                 </div>
               ) : (
                 <>
-                  <CategoryBadge category={c} />
-                  <div className="cat-name">
-                    {c.name}
-                    {!c.editable && <small> общая, только чтение</small>}
+                  <div
+                    className="cat-main"
+                    role={c.editable ? 'button' : undefined}
+                    tabIndex={c.editable ? 0 : undefined}
+                    aria-expanded={c.editable ? openId === c.id : undefined}
+                    onClick={() => toggle(c)}
+                    onKeyDown={(e) => {
+                      if (c.editable && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault()
+                        toggle(c)
+                      }
+                    }}
+                  >
+                    <CategoryBadge category={c} />
+                    <div className="cat-name">
+                      {c.name}
+                      {!c.editable && <small>общая, только чтение</small>}
+                    </div>
+                    {c.editable && <ChevronDown size={18} className="cat-chevron" />}
                   </div>
+
                   {c.editable && (
                     <div className="cat-actions">
                       <button
@@ -181,7 +217,7 @@ export function CategoriesPage() {
                           setEditingId(c.id)
                           setEditName(c.name)
                           setEditColor(categoryColor(c))
-                          setEditIcon(c.icon ?? DEFAULT_ICON)
+                          setEditIcon(categoryIconKey(c))
                           setRowError(null)
                         }}
                       >
