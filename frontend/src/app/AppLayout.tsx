@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import {
-  BarChart3, Ellipsis, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet, Landmark
+  BarChart3, Ellipsis, Landmark, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -11,7 +11,10 @@ type AppLayoutProps = {
 
 export function AppLayout({ userEmail }: AppLayoutProps) {
   const { pathname } = useLocation()
-  const moreActive = pathname.startsWith('/categories') || pathname.startsWith('/summary') || pathname.startsWith('/accounts')
+  const moreActive =
+    pathname.startsWith('/categories') ||
+    pathname.startsWith('/summary') ||
+    pathname.startsWith('/accounts')
 
   return (
     <div className="app">
@@ -21,6 +24,7 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           <span className="brand">Expense Tracker</span>
         </p>
 
+        {/* Верхнее меню: на телефоне ссылки скрыты, остаются тема и выход */}
         <nav aria-label="Основная навигация">
           <NavLink className="nav-link" to="/transactions" end>
             <Receipt size={18} /><span className="nav-label">Операции</span>
@@ -33,6 +37,9 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           </NavLink>
           <NavLink className="nav-link" to="/goals">
             <Target size={18} /><span className="nav-label">Цели</span>
+          </NavLink>
+          <NavLink className="nav-link" to="/accounts">
+            <Landmark size={18} /><span className="nav-label">Счета</span>
           </NavLink>
           <NavLink className="nav-link" to="/categories">
             <Tags size={18} /><span className="nav-label">Категории</span>
@@ -65,6 +72,7 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
         <Outlet />
       </main>
 
+
       <nav className="bottom-nav" aria-label="Нижняя навигация">
         <NavLink to="/transactions" end>
           <Receipt size={22} />
@@ -82,9 +90,6 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           <Target size={22} />
           <span>Цели</span>
         </NavLink>
-        <NavLink className="nav-link" to="/accounts">
-  <Landmark size={18} /><span className="nav-label">Счета</span>
-</NavLink>
         <NavLink to="/more" className={({ isActive }) => (isActive || moreActive ? 'active' : '')}>
           <Ellipsis size={22} />
           <span>Ещё</span>
