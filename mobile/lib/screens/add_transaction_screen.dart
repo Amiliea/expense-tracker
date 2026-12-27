@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
 import '../models/category_info.dart';
+import '../models/transaction_item.dart';
 import '../theme.dart';
 
 String _iso(DateTime d) =>
@@ -10,29 +11,45 @@ String _iso(DateTime d) =>
 String _show(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
+String _plain(double v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+
 class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key, required this.initialIncome});
+  const AddTransactionScreen({
+    super.key,
+    this.initialIncome = false,
+    this.existing,
+  });
 
   final bool initialIncome;
+
+  final TransactionItem? existing;
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
 }
 
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
-  late bool _income = widget.initialIncome;
-  final _title = TextEditingController();
-  final _amount = TextEditingController();
-  final _description = TextEditingController();
-  DateTime _date = DateTime.now();
-  String? _categoryId;
-  String? _accountId;
+  late bool _income = widget.existing?.isIncome ?? widget.initialIncome;
+  late final TextEditingController _title =
+      TextEditingController(text: widget.existing?.title ?? '');
+  late final TextEditingController _amount = TextEditingController(
+      text: widget.existing == null ? '' : _plain(widget.existing!.amount));
+  late final TextEditingController _description =
+      TextEditingController(text: widget.existing?.description ?? '');
+  late DateTime _date = widget.existing == null
+      ? DateTime.now()
+      : DateTime.tryParse(widget.existing!.date) ?? DateTime.now();
+  late String? _categoryId = widget.existing?.categoryId;
+  late String? _accountId = widget.existing?.accountId;
 
   List<CategoryInfo> _categories = [];
   List<AccountInfo> _accounts = [];
   bool _loading = true;
   bool _saving = false;
   String? _error;
+
+  bool get _editing => widget.existing != null;
 
   @override
   void initState() {
@@ -58,6 +75,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       setState(() {
         _categories = cats;
         _accounts = accs;
+        
+        if (!cats.any((c) => c.id == _categoryId)) _categoryId = null;
+        if (!accs.any((a) => a.id == _accountId)) _accountId = null;
         _loading = false;
       });
     } catch (e) {
@@ -100,21 +120,35 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       _saving = true;
       _error = null;
     });
+    final rounded = (amount * 100).round() / 100;
     try {
-      await createTransaction(
-        title: title,
-        description: _description.text.trim(),
-        isIncome: _income,
-        amount: (amount * 100).round() / 100,
-        date: _iso(_date),
-        categoryId: _categoryId!,
-        accountId: _accountId,
-      );
+      if (_editing) {
+        await updateTransaction(
+          id: widget.existing!.id,
+          title: title,
+          description: _description.text.trim(),
+          isIncome: _income,
+          amount: rounded,
+          date: _iso(_date),
+          categoryId: _categoryId!,
+          accountId: _accountId,
+        );
+      } else {
+        await createTransaction(
+          title: title,
+          description: _description.text.trim(),
+          isIncome: _income,
+          amount: rounded,
+          date: _iso(_date),
+          categoryId: _categoryId!,
+          accountId: _accountId,
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-   
+     
       setState(() {
         _saving = false;
         _error = 'Не удалось сохранить: $e';
@@ -126,7 +160,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Новая операция')),
+      appBar: AppBar(
+        title: Text(_editing ? 'Редактирование' : 'Новая операция'),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(

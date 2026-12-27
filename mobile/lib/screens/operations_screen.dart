@@ -44,6 +44,8 @@ class OperationsScreen extends StatefulWidget {
 class _OperationsScreenState extends State<OperationsScreen> {
   late Future<_Data> _future = _load();
 
+  final Set<String> _hiddenIds = {};
+
   Future<_Data> _load() async {
     final results = await Future.wait([fetchTransactions(), fetchCategories()]);
     return _Data(
@@ -53,7 +55,10 @@ class _OperationsScreenState extends State<OperationsScreen> {
   }
 
   Future<void> _reload() async {
-    setState(() => _future = _load());
+    setState(() {
+      _hiddenIds.clear();
+      _future = _load();
+    });
     try {
       await _future;
     } catch (_) {
@@ -61,13 +66,54 @@ class _OperationsScreenState extends State<OperationsScreen> {
     }
   }
 
-    Future<void> _add(bool income) async {
+  Future<void> _add(bool income) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => AddTransactionScreen(initialIncome: income),
       ),
     );
     if (saved == true && mounted) await _reload();
+  }
+
+  Future<void> _edit(TransactionItem item) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddTransactionScreen(existing: item),
+      ),
+    );
+    if (saved == true && mounted) await _reload();
+  }
+
+  void _onDismissed(TransactionItem t) {
+    setState(() => _hiddenIds.add(t.id));
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar(); 
+    messenger
+        .showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 5),
+            content: Text('«${t.title}» удалена'),
+            action: SnackBarAction(
+              label: 'Отменить',
+              onPressed: () {
+                if (mounted) setState(() => _hiddenIds.remove(t.id));
+              },
+            ),
+          ),
+        )
+        .closed
+        .then((reason) async {
+      if (reason == SnackBarClosedReason.action) return; 
+      try {
+        await deleteTransaction(t.id);
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _hiddenIds.remove(t.id));
+        messenger.showSnackBar(
+          SnackBar(content: Text('Не удалось удалить: $e')),
+        );
+      }
+    });
   }
 
   @override
@@ -103,12 +149,14 @@ class _OperationsScreenState extends State<OperationsScreen> {
   }
 
   Widget _buildContent(BuildContext context, _Data data) {
+    final items =
+        data.items.where((t) => !_hiddenIds.contains(t.id)).toList();
+
     var balance = 0.0;
     var monthNet = 0.0;
     final now = DateTime.now();
-    final monthPrefix =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}';
-    for (final t in data.items) {
+    final monthPrefix = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    for (final t in items) {
       final signed = t.isIncome ? t.amount : -t.amount;
       balance += signed;
       if (t.date.startsWith(monthPrefix)) monthNet += signed;
@@ -116,7 +164,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
 
     final rows = <Widget>[];
     String? currentDay;
-    for (final t in data.items) {
+    for (final t in items) {
       if (t.date != currentDay) {
         currentDay = t.date;
         rows.add(Padding(
@@ -128,9 +176,25 @@ class _OperationsScreenState extends State<OperationsScreen> {
                   ?.copyWith(fontWeight: FontWeight.w700)),
         ));
       }
-      rows.add(_TxRow(
-        item: t,
-        category: data.categories[t.categoryId],
+      rows.add(Dismissible(
+        key: ValueKey(t.id),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            color: Palette.expense.withAlpha(50),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Icon(Icons.delete_rounded, color: Palette.expense),
+        ),
+        onDismissed: (_) => _onDismissed(t),
+        child: _TxRow(
+          item: t,
+          category: data.categories[t.categoryId],
+          onTap: () => _edit(t),
+        ),
       ));
     }
 
@@ -189,7 +253,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
               ],
             ),
           ),
-          if (data.items.isEmpty)
+          if (items.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 48),
               child: Center(child: Text('Операций пока нет.')),
@@ -420,7 +484,9 @@ class _TopTabs extends StatelessWidget {
           for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
-                onTap: () => i == 0 ? null : onSelect(i),
+                onTap: () {
+                  if (i != 0) onSelect(i);
+                },
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -446,57 +512,66 @@ class _TopTabs extends StatelessWidget {
 }
 
 class _TxRow extends StatelessWidget {
-  const _TxRow({required this.item, required this.category});
+  const _TxRow({
+    required this.item,
+    required this.category,
+    required this.onTap,
+  });
 
   final TransactionItem item;
   final CategoryInfo? category;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = category?.color ?? scheme.primary;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withAlpha(40),
-              borderRadius: BorderRadius.circular(15),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withAlpha(40),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(category?.icon ?? Icons.sell_rounded, color: color),
             ),
-            child: Icon(category?.icon ?? Icons.sell_rounded, color: color),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 16)),
-                const SizedBox(height: 2),
-                Text(category?.name ?? item.categoryId,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: scheme.onSurface.withAlpha(140), fontSize: 13)),
-              ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(category?.name ?? item.categoryId,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: scheme.onSurface.withAlpha(140), fontSize: 13)),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${item.isIncome ? '+' : '−'}${_money.format(item.amount)} ₽',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              color: item.isIncome ? Palette.income : scheme.onSurface,
+            const SizedBox(width: 8),
+            Text(
+              '${item.isIncome ? '+' : '−'}${_money.format(item.amount)} ₽',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: item.isIncome ? Palette.income : scheme.onSurface,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

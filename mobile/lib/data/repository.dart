@@ -59,3 +59,39 @@ Future<void> createTransaction({
     'account_id': accountId,
   });
 }
+
+Future<void> updateTransaction({
+  required String id,
+  required String title,
+  required String description,
+  required bool isIncome,
+  required double amount,
+  required String date,
+  required String categoryId,
+  String? accountId,
+}) async {
+  final rows = await supabase
+      .from('transactions')
+      .update({
+        'title': title,
+        'description': description,
+        'type': isIncome ? 'income' : 'expense',
+        'amount': amount,
+        'date': date,
+        'category_id': categoryId,
+        'account_id': accountId,
+      })
+      .eq('id', id)
+      .select('id');
+  if (rows.isEmpty) {
+    throw Exception('Операция не найдена или нет прав на изменение.');
+  }
+}
+
+Future<void> deleteTransaction(String id) async {
+  final rows =
+      await supabase.from('transactions').delete().eq('id', id).select('id');
+  if (rows.isEmpty) {
+    throw Exception('Операция не найдена или нет прав на удаление.');
+  }
+}
