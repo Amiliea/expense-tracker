@@ -764,3 +764,50 @@ button.small { padding: 7px 14px; font-size: 0.85rem; }
 @media (min-width: 641px) {
   .bottom-nav { display: none; }
 }
+
+.transaction-card { animation: cardIn 0.35s ease backwards; }
+.transaction-card.fresh {
+  animation: cardIn 0.35s ease backwards, freshGlow 1.6s ease 0.2s 2;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes freshGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.35); }
+}
+
+.tx-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.tx-delete { opacity: 0.55; }
+.tx-delete:hover { opacity: 1; color: #f43f5e; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  z-index: 80; width: min(92vw, 420px); overflow: hidden;
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  border-radius: 16px; color: #fff; background: #1f2937;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  animation: toastIn 0.25s ease;
+}
+.toast-error { background: #9f1239; }
+.toast-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-undo {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+  border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-weight: 600;
+  color: #fff; background: rgba(255, 255, 255, 0.16);
+}
+.toast-bar {
+  position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+  background: linear-gradient(90deg, #6366f1, #ec4899);
+  transform-origin: left; animation: toastBar linear forwards;
+}
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (max-width: 640px) {
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transaction-card, .transaction-card.fresh, .toast, .toast-bar { animation: none; }
+}

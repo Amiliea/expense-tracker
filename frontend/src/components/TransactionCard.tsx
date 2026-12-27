@@ -1,10 +1,13 @@
 import { Link } from 'react-router'
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Tag } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CalendarDays, Tag, Trash2 } from 'lucide-react'
 import type { Transaction } from '../types/transaction'
 
 type TransactionCardProps = {
   transaction: Transaction
   categoryName?: string
+  onDelete?: (transaction: Transaction) => void
+  fresh?: boolean
+  index?: number
 }
 
 const typeLabels: Record<Transaction['type'], string> = {
@@ -12,11 +15,20 @@ const typeLabels: Record<Transaction['type'], string> = {
   expense: 'Расход',
 }
 
-export function TransactionCard({ transaction, categoryName }: TransactionCardProps) {
+export function TransactionCard({
+  transaction,
+  categoryName,
+  onDelete,
+  fresh = false,
+  index = 0,
+}: TransactionCardProps) {
   const income = transaction.type === 'income'
 
   return (
-    <article className={`transaction-card ${transaction.type}`}>
+    <article
+      className={`transaction-card ${transaction.type}${fresh ? ' fresh' : ''}`}
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+    >
       <div className="tx-icon" aria-hidden="true">
         {income ? <ArrowUpRight size={22} /> : <ArrowDownRight size={22} />}
       </div>
@@ -33,9 +45,22 @@ export function TransactionCard({ transaction, categoryName }: TransactionCardPr
         </div>
       </div>
 
-      <div className={`transaction-amount ${transaction.type}`}>
-        {income ? '+' : '−'}
-        {transaction.amount.toLocaleString('ru-RU')} ₽
+      <div className="tx-side">
+        <div className={`transaction-amount ${transaction.type}`}>
+          {income ? '+' : '−'}
+          {transaction.amount.toLocaleString('ru-RU')} ₽
+        </div>
+        {onDelete && (
+          <button
+            type="button"
+            className="icon-btn tx-delete"
+            onClick={() => onDelete(transaction)}
+            aria-label={`Удалить «${transaction.title}»`}
+            title="Удалить"
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
       </div>
     </article>
   )

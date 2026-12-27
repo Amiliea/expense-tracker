@@ -8,13 +8,15 @@ import { EditTransactionPage } from './pages/EditTransactionPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AuthPage } from './pages/AuthPage'
+import AnalyticsPage from './pages/AnalyticsPage'
+import { SummaryPage } from './pages/SummaryPage'
+import { ListSkeleton } from './components/Skeleton'
+import { UndoToast } from './components/UndoToast'
+import { useCategories } from './hooks/useCategories'
+import { useUndoDelete } from './hooks/useUndoDelete'
 import { supabase } from './lib/supabase'
 import type { Transaction, TransactionInput } from './types/transaction'
 import './App.css'
-import AnalyticsPage from './pages/AnalyticsPage'
-import {ListSkeleton} from "./components/Skeleton";
-import { SummaryPage } from './pages/SummaryPage'
-import {useCategories} from "./hooks/useCategories";
 import {
   getTransactions,
   createTransaction,
@@ -38,8 +40,11 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+
   const { load: categoriesLoad } = useCategories()
   const categories = categoriesLoad.status === 'success' ? categoriesLoad.data : []
+  const undoDelete = useUndoDelete((id) => handleDelete(id))
 
   const userId = claims?.sub ?? null
 
@@ -105,6 +110,8 @@ export default function App() {
   async function handleCreate(input: TransactionInput): Promise<string> {
     const id = await createTransaction(input)
     setTransactions((prev) => byDateDesc([{ id, ...input }, ...prev]))
+    setLastAddedId(id)
+    window.setTimeout(() => setLastAddedId(null), 4000)
     return id
   }
 
@@ -119,34 +126,53 @@ export default function App() {
   }
 
   return (
-    <Routes>
-      <Route element={<AppLayout userEmail={claims.email} />}>
-        <Route index element={<Navigate to="/transactions" replace />} />
-        <Route
-        path="analytics"
-        element={<AnalyticsPage transactions={transactions} categories={categories} />}>
+    <>
+      <Routes>
+        <Route element={<AppLayout userEmail={claims.email} />}>
+          <Route index element={<Navigate to="/transactions" replace />} />
+          <Route
+            path="analytics"
+            element={<AnalyticsPage transactions={transactions} categories={categories} />}
+          />
+          <Route
+            path="transactions"
+            element={
+              gate ?? (
+                <TransactionsPage
+                  transactions={transactions}
+                  hiddenIds={undoDelete.hidden}
+                  highlightId={lastAddedId}
+                  onRequestDelete={(t) => undoDelete.request(t.id, t.title)}
+                />
+              )
+            }
+          />
+          <Route path="transactions/new" element={<NewTransactionPage onCreate={handleCreate} />} />
+          <Route
+            path="transactions/:id"
+            element={
+              gate ?? <TransactionDetailsPage transactions={transactions} onDelete={handleDelete} />
+            }
+          />
+          <Route
+            path="transactions/:id/edit"
+            element={
+              gate ?? <EditTransactionPage transactions={transactions} onUpdate={handleUpdate} />
+            }
+          />
+          <Route path="summary" element={gate ?? <SummaryPage transactions={transactions} />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
-        <Route
-          path="transactions"
-          element={gate ?? <TransactionsPage transactions={transactions} />}
-        />
-        <Route path="transactions/new" element={<NewTransactionPage onCreate={handleCreate} />} />
-        <Route
-          path="transactions/:id"
-          element={
-            gate ?? <TransactionDetailsPage transactions={transactions} onDelete={handleDelete} />
-          }
-        />
-        <Route
-          path="transactions/:id/edit"
-          element={
-            gate ?? <EditTransactionPage transactions={transactions} onUpdate={handleUpdate} />
-          }
-        />
-        <Route path="summary" element={gate ?? <SummaryPage transactions={transactions} />} />
-        <Route path="categories" element={<CategoriesPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+      </Routes>
+
+      <UndoToast
+        pending={undoDelete.pending}
+        error={undoDelete.error}
+        delay={undoDelete.delay}
+        onUndo={undoDelete.undo}
+        onDismissError={undoDelete.dismissError}
+      />
+    </>
   )
 }
