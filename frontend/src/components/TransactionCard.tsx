@@ -1,13 +1,16 @@
 import { Link } from 'react-router'
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Tag, Trash2 } from 'lucide-react'
+import {
+  ArrowDownRight, ArrowUpRight, CalendarDays, Landmark, Tag, Trash2,
+} from 'lucide-react'
 import type { Transaction } from '../types/transaction'
 import type { Category } from '../types/category'
-import {categoryColor, categoryIcon} from '../lib/categoryStyle'
+import { categoryColor, categoryIcon } from '../lib/categoryStyle'
 
 type TransactionCardProps = {
   transaction: Transaction
   categoryName?: string
   category?: Category
+  accountName?: string
   onDelete?: (transaction: Transaction) => void
   fresh?: boolean
   index?: number
@@ -22,12 +25,12 @@ export function TransactionCard({
   transaction,
   categoryName,
   category,
+  accountName,
   onDelete,
   fresh = false,
   index = 0,
 }: TransactionCardProps) {
   const income = transaction.type === 'income'
-
   const color = category ? categoryColor(category) : null
   const CatIcon = categoryIcon(category)
 
@@ -36,17 +39,23 @@ export function TransactionCard({
       className={`transaction-card ${transaction.type}${fresh ? ' fresh' : ''}`}
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
-     <div
-  className="tx-icon"
-  aria-hidden="true"
-  style={
-    color
-      ? { background: `color-mix(in srgb, ${color} 18%, transparent)`, color }
-      : undefined
-  }
->
-  {category ? <CatIcon size={22} /> : income ? <ArrowUpRight size={22} /> : <ArrowDownRight size={22} />}
-</div>
+      <div
+        className="tx-icon"
+        aria-hidden="true"
+        style={
+          color
+            ? { background: `color-mix(in srgb, ${color} 18%, transparent)`, color }
+            : undefined
+        }
+      >
+        {category ? (
+          <CatIcon size={22} />
+        ) : income ? (
+          <ArrowUpRight size={22} />
+        ) : (
+          <ArrowDownRight size={22} />
+        )}
+      </div>
 
       <div className="tx-body">
         <h2>
@@ -57,6 +66,9 @@ export function TransactionCard({
           <span className="chip">{typeLabels[transaction.type]}</span>
           <span className="chip"><CalendarDays size={13} />{transaction.date}</span>
           <span className="chip"><Tag size={13} />{categoryName ?? transaction.category}</span>
+          {accountName && (
+            <span className="chip"><Landmark size={13} />{accountName}</span>
+          )}
         </div>
       </div>
 

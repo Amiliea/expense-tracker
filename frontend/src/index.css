@@ -1004,3 +1004,12 @@ button.tx-delete {
 .acc-total small { opacity: 0.8; }
 .acc-balance { font-weight: 700; white-space: nowrap; }
 .acc-balance.neg { color: #f43f5e; }
+
+.tpl-block { margin-bottom: 14px; }
+.tpl-title {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+  font-size: 13px; font-weight: 600; opacity: 0.7;
+}
+.tpl-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; }
+.tpl-dot.expense { background: #f43f5e; }
+.tpl-dot.income { background: #10b981; }

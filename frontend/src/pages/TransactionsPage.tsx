@@ -3,6 +3,7 @@ import { Plus, Receipt, SearchX } from 'lucide-react'
 import { TransactionCard } from '../components/TransactionCard'
 import { EmptyState } from '../components/EmptyState'
 import { useCategories } from '../hooks/useCategories'
+import { useAccounts } from '../hooks/useAccounts'
 import type { Transaction } from '../types/transaction'
 
 type TransactionsPageProps = {
@@ -20,9 +21,13 @@ export function TransactionsPage({
 }: TransactionsPageProps) {
   const [params, setParams] = useSearchParams()
   const { load, names, byId } = useCategories()
+  const { load: accountsLoad } = useAccounts()
+  const accounts = accountsLoad.status === 'success' ? accountsLoad.data : []
+  const accountNames = new Map(accounts.map((a) => [a.id, a.name]))
 
   const q = params.get('q') ?? ''
   const category = params.get('category') ?? ''
+  const account = params.get('account') ?? ''
   const typeParam = params.get('type')
   const filterType = typeParam === 'income' || typeParam === 'expense' ? typeParam : 'all'
 
@@ -39,6 +44,7 @@ export function TransactionsPage({
     (t) =>
       (filterType === 'all' || t.type === filterType) &&
       (category === '' || t.category === category) &&
+      (account === '' || (account === 'none' ? !t.account : t.account === account)) &&
       (needle === '' ||
         t.title.toLowerCase().includes(needle) ||
         t.description.toLowerCase().includes(needle)),
@@ -65,6 +71,14 @@ export function TransactionsPage({
             <option value="">Все</option>
             {load.status === 'success' &&
               load.data.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="filter-account">Счёт</label>
+          <select id="filter-account" value={account} onChange={(e) => setParam('account', e.target.value)}>
+            <option value="">Все</option>
+            <option value="none">Без счёта</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
         <div className="field">
@@ -112,6 +126,7 @@ export function TransactionsPage({
               transaction={t}
               category={byId.get(t.category)}
               categoryName={names.get(t.category)}
+              accountName={t.account ? accountNames.get(t.account) : undefined}
               onDelete={onRequestDelete}
               fresh={t.id === highlightId}
             />

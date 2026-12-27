@@ -150,7 +150,7 @@ export default function App() {
               )
             }
           />
-          <Route path="transactions/new" element={<NewTransactionPage onCreate={handleCreate} />} />
+          <Route path="transactions/new" element={<NewTransactionPage onCreate={handleCreate} transactions={transactions}/>} />
           <Route
             path="transactions/:id"
             element={
