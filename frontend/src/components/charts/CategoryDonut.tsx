@@ -7,7 +7,7 @@ export const PALETTE = [
   '#06b6d4', '#8b5cf6', '#94a3b8',
 ]
 
-export function CategoryDonut({ data }: { data: Slice[] }) {
+export function CategoryDonut({ data, colorOf, }: { data: Slice[]; colorOf?: (slice: Slice) => string }) {
   const total = data.reduce((s, x) => s + x.value, 0)
   return (
     <div className="donut">
@@ -25,7 +25,7 @@ export function CategoryDonut({ data }: { data: Slice[] }) {
               animationDuration={600}
             >
               {data.map((s, i) => (
-                <Cell key={s.id} fill={PALETTE[i % PALETTE.length]} />
+                <Cell key={s.id} fill={colorOf?.(s) || PALETTE[i % PALETTE.length]} />
               ))}
             </Pie>
             <Tooltip

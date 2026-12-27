@@ -19,7 +19,7 @@ export function TransactionsPage({
   onRequestDelete,
 }: TransactionsPageProps) {
   const [params, setParams] = useSearchParams()
-  const { load, names } = useCategories()
+  const { load, names, byId } = useCategories()
 
   const q = params.get('q') ?? ''
   const category = params.get('category') ?? ''
@@ -110,6 +110,7 @@ export function TransactionsPage({
               key={t.id}
               index={i}
               transaction={t}
+              category={byId.get(t.category)}
               categoryName={names.get(t.category)}
               onDelete={onRequestDelete}
               fresh={t.id === highlightId}

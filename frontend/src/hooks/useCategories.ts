@@ -47,5 +47,10 @@ export function useCategories() {
     [load],
   )
 
-  return { load, retry, names }
+  const byId = useMemo(
+  () => new Map<string, Category>(load.status === 'success' ? load.data.map((c) => [c.id, c]) : []),
+  [load],
+)
+
+ return { load, retry, names, byId }
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { BarChart3, PlusCircle } from 'lucide-react'
 import type { Transaction } from '../types/transaction'
 import type { Category } from '../types/category'
+import {categoryColor} from '../lib/categoryStyle'
 import {
   PRESETS, presetRange, previousRange, type PresetId, type Range,
 } from '../lib/periods'
@@ -27,6 +28,11 @@ export default function AnalyticsPage({ transactions, categories }: Props) {
     const map = new Map(categories.map((c) => [c.id, c.name]))
     return (id: string) => map.get(id) ?? 'Без категории'
   }, [categories])
+
+  const colorOf = useMemo(() => {
+  const map = new Map(categories.map((c) => [c.id, categoryColor(c)]))
+  return (id: string) => map.get(id) ?? '#94a3b8'
+}, [categories])
 
   const current = useMemo(() => inRange(transactions, range), [transactions, range.from, range.to])
   const prev = useMemo(() => previousRange(range), [range.from, range.to])
@@ -119,7 +125,7 @@ export default function AnalyticsPage({ transactions, categories }: Props) {
             <div className="chart-card">
               <h3>Расходы по категориям</h3>
               {slices.length ? (
-                <CategoryDonut data={slices} />
+                <CategoryDonut data={slices} colorOf={(slice) => colorOf(slice.id)} />
               ) : (
                 <p className="muted">Расходов в этом периоде нет.</p>
               )}

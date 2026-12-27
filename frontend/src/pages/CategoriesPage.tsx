@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useCategories } from '../hooks/useCategories'
-import { createCategory, renameCategory, deleteCategory } from '../services/categories'
+import { createCategory, updateCategory, deleteCategory } from '../services/categories'
 import type { Category } from '../types/category'
+import { CategoryPicker } from '../components/CategoryPicker'
+import { CATEGORY_COLORS, CategoryBadge, DEFAULT_ICON, categoryColor } from '../lib/categoryStyle'
 
 function validateName(raw: string, all: Category[], excludeId?: string): string | null {
   const name = raw.trim()
@@ -18,11 +20,15 @@ export function CategoriesPage() {
   const all = load.status === 'success' ? load.data : []
 
   const [newName, setNewName] = useState('')
+  const [newColor, setNewColor] = useState(CATEGORY_COLORS[0])
+  const [newIcon, setNewIcon] = useState(DEFAULT_ICON)
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+  const [editColor, setEditColor] = useState(CATEGORY_COLORS[0])
+  const [editIcon, setEditIcon] = useState(DEFAULT_ICON)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null)
 
@@ -36,8 +42,9 @@ export function CategoriesPage() {
     setAddError('')
     setAdding(true)
     try {
-      await createCategory(newName.trim())
+      await createCategory(newName.trim(), { color: newColor, icon: newIcon })
       setNewName('')
+      setNewIcon(DEFAULT_ICON)
       retry()
     } catch (e) {
       setAddError(e instanceof Error ? e.message : 'Не удалось создать категорию.')
@@ -46,7 +53,7 @@ export function CategoriesPage() {
     }
   }
 
-  async function handleRename(id: string) {
+  async function handleSave(id: string) {
     const problem = validateName(editName, all, id)
     if (problem) {
       setRowError({ id, message: problem })
@@ -55,11 +62,11 @@ export function CategoriesPage() {
     setBusyId(id)
     setRowError(null)
     try {
-      await renameCategory(id, editName.trim())
+      await updateCategory(id, { name: editName.trim(), color: editColor, icon: editIcon })
       setEditingId(null)
       retry()
     } catch (e) {
-      setRowError({ id, message: e instanceof Error ? e.message : 'Не удалось переименовать.' })
+      setRowError({ id, message: e instanceof Error ? e.message : 'Не удалось сохранить.' })
     } finally {
       setBusyId(null)
     }
@@ -83,12 +90,23 @@ export function CategoriesPage() {
     <section>
       <h1>Категории</h1>
 
-      <form onSubmit={handleAdd} noValidate className="inline-form">
+      <form onSubmit={handleAdd} noValidate className="cat-form">
         <label htmlFor="cat-new">Новая категория</label>
-        <input
-          id="cat-new"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
+        <div className="cat-form-row">
+          <CategoryBadge category={{ id: 'new', name: newName, color: newColor, icon: newIcon }} size={44} />
+          <input
+            id="cat-new"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            disabled={adding}
+            placeholder="Например, Кофе"
+          />
+        </div>
+        <CategoryPicker
+          color={newColor}
+          icon={newIcon}
+          onColor={setNewColor}
+          onIcon={setNewIcon}
           disabled={adding}
         />
         <button type="submit" disabled={adding}>
@@ -106,36 +124,55 @@ export function CategoriesPage() {
       )}
 
       {load.status === 'success' && (
-        <ul>
+        <ul className="cat-list">
           {all.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="cat-row">
               {editingId === c.id ? (
-                <>
-                  <input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
+                <div className="cat-edit">
+                  <div className="cat-form-row">
+                    <CategoryBadge
+                      category={{ ...c, color: editColor, icon: editIcon }}
+                      size={44}
+                    />
+                    <input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      disabled={busyId === c.id}
+                    />
+                  </div>
+                  <CategoryPicker
+                    color={editColor}
+                    icon={editIcon}
+                    onColor={setEditColor}
+                    onIcon={setEditIcon}
                     disabled={busyId === c.id}
                   />
-                  <button type="button" onClick={() => handleRename(c.id)} disabled={busyId === c.id}>
-                    {busyId === c.id ? 'Сохраняем...' : 'Сохранить'}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => {
-                      setEditingId(null)
-                      setRowError(null)
-                    }}
-                    disabled={busyId === c.id}
-                  >
-                    Отмена
-                  </button>
-                </>
+                  <div className="cat-actions">
+                    <button type="button" onClick={() => handleSave(c.id)} disabled={busyId === c.id}>
+                      {busyId === c.id ? 'Сохраняем...' : 'Сохранить'}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        setEditingId(null)
+                        setRowError(null)
+                      }}
+                      disabled={busyId === c.id}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <>
-                  <span>{c.name}</span>
-                  {c.editable ? (
-                    <>
+                  <CategoryBadge category={c} />
+                  <div className="cat-name">
+                    {c.name}
+                    {!c.editable && <small> общая, только чтение</small>}
+                  </div>
+                  {c.editable && (
+                    <div className="cat-actions">
                       <button
                         type="button"
                         className="secondary"
@@ -143,10 +180,12 @@ export function CategoriesPage() {
                         onClick={() => {
                           setEditingId(c.id)
                           setEditName(c.name)
+                          setEditColor(categoryColor(c))
+                          setEditIcon(c.icon ?? DEFAULT_ICON)
                           setRowError(null)
                         }}
                       >
-                        Переименовать
+                        Изменить
                       </button>
                       <button
                         type="button"
@@ -156,13 +195,11 @@ export function CategoriesPage() {
                       >
                         {busyId === c.id ? 'Удаляем...' : 'Удалить'}
                       </button>
-                    </>
-                  ) : (
-                    <small> (общая, только чтение)</small>
+                    </div>
                   )}
                 </>
               )}
-              {rowError?.id === c.id && <p role="alert">{rowError.message}</p>}
+              {rowError?.id === c.id && <p role="alert" className="cat-error">{rowError.message}</p>}
             </li>
           ))}
         </ul>

@@ -811,3 +811,42 @@ button.small { padding: 7px 14px; font-size: 0.85rem; }
 @media (prefers-reduced-motion: reduce) {
   .transaction-card, .transaction-card.fresh, .toast, .toast-bar { animation: none; }
 }
+
+.cat-badge {
+  display: inline-grid; place-items: center; flex: none; border-radius: 12px;
+}
+.cat-form { display: grid; gap: 12px; margin-bottom: 20px; }
+.cat-form-row { display: flex; align-items: center; gap: 12px; }
+.cat-form-row input { flex: 1; min-width: 0; }
+
+.cat-picker { display: grid; gap: 12px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid transparent;
+  display: grid; place-items: center; color: #fff; cursor: pointer;
+  transition: transform 0.15s;
+}
+.swatch:hover { transform: scale(1.1); }
+.swatch[aria-pressed='true'] { outline: 3px solid color-mix(in srgb, currentColor 30%, transparent); outline-offset: 2px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.icon-choice {
+  height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border-radius: 12px; color: inherit; background: color-mix(in srgb, currentColor 5%, transparent);
+  border: 1.5px solid color-mix(in srgb, currentColor 14%, transparent);
+  transition: transform 0.15s;
+}
+.icon-choice:hover { transform: translateY(-1px); }
+.icon-choice.selected { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+.cat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cat-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px;
+  border-radius: 16px; background: color-mix(in srgb, currentColor 5%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  animation: cardIn 0.3s ease backwards;
+}
+.cat-name { flex: 1; min-width: 0; font-weight: 600; }
+.cat-name small { font-weight: 400; opacity: 0.6; margin-left: 6px; }
+.cat-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cat-edit { width: 100%; display: grid; gap: 12px; }
+.cat-error { width: 100%; margin: 0; }

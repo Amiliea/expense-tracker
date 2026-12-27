@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { Category } from '../types/category'
+import type { Category, CategoryStyle } from '../types/category'
 
 function isCategory(value: unknown): value is Category {
   if (typeof value !== 'object' || value === null) return false
@@ -29,7 +29,7 @@ export function parseCategories(value: unknown): Category[] {
 export async function getCategories(signal: AbortSignal): Promise<Category[]> {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, name, owner_id')
+    .select('id, name, owner_id, color, icon')
     .order('name')
     .abortSignal(signal)
 
@@ -37,29 +37,47 @@ export async function getCategories(signal: AbortSignal): Promise<Category[]> {
   if (error) throw new Error(`Не удалось загрузить категории: ${error.message}`)
 
   return parseCategories(
-    (data ?? []).map((r) => ({ id: r.id, name: r.name, editable: r.owner_id !== null })),
+    (data ?? []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      editable: r.owner_id !== null,
+      color: r.color,
+      icon: r.icon,
+    })),
   )
 }
 
-export async function createCategory(name: string): Promise<void> {
+export async function createCategory(name: string, style: CategoryStyle): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Пользователь не авторизован')
 
   const { error } = await supabase
     .from('categories')
-    .insert({ id: crypto.randomUUID(), name, owner_id: user.id })
+    .insert({
+      id: crypto.randomUUID(),
+      name,
+      owner_id: user.id,
+      color: style.color,
+      icon: style.icon,
+    })
   if (error) {
     if (error.code === '23505') throw new Error('Категория с таким названием уже есть.')
     throw new Error(`Не удалось создать категорию: ${error.message}`)
   }
 }
 
-export async function renameCategory(id: string, name: string): Promise<void> {
+export async function updateCategory(
+  id: string,
+  patch: { name: string } & CategoryStyle,
+): Promise<void> {
   const { data, error } = await supabase
-    .from('categories').update({ name }).eq('id', id).select('id')
+    .from('categories')
+    .update({ name: patch.name, color: patch.color, icon: patch.icon })
+    .eq('id', id)
+    .select('id')
   if (error) {
     if (error.code === '23505') throw new Error('Категория с таким названием уже есть.')
-    throw new Error(`Не удалось переименовать категорию: ${error.message}`)
+    throw new Error(`Не удалось сохранить категорию: ${error.message}`)
   }
   if (!data || data.length === 0) throw new Error('Нет прав на изменение этой категории.')
 }
