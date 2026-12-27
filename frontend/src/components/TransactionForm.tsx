@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { RefreshCw, Save } from 'lucide-react'
-import type { TransactionDraft } from '../types/transaction'
+import type { TransactionDraft, TransactionInput } from '../types/transaction'
 import { useCategories } from '../hooks/useCategories'
+import { useAccounts } from '../hooks/useAccounts'
 
 type TransactionFormProps = {
   initialValues: TransactionDraft
-  onSave: (draft: Omit<TransactionDraft, 'amount'> & { amount: number }) => Promise<void>
+  onSave: (input: TransactionInput) => Promise<void>
   onCancel: () => void
 }
 
@@ -15,16 +16,20 @@ export function TransactionForm(props: TransactionFormProps) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const { load, retry } = useCategories()
+  const { load: accountsLoad } = useAccounts()
   const categories = load.status === 'success' ? load.data : []
+  const accounts = accountsLoad.status === 'success' ? accountsLoad.data : []
   const selectedCategoryExists = categories.some((c) => c.id === draft.category)
-  const canSave = load.status === 'success' && selectedCategoryExists
+  const accountExists = accounts.some((a) => a.id === draft.account)
+  const canSave =
+    load.status === 'success' && selectedCategoryExists && accountsLoad.status !== 'loading'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
 
     if (!canSave) {
-      setError('Дождитесь справочника и выберите доступную категорию.')
+      setError('Дождитесь справочников и выберите доступную категорию.')
       return
     }
 
@@ -51,10 +56,23 @@ export function TransactionForm(props: TransactionFormProps) {
       return
     }
 
+    const account =
+      accountsLoad.status === 'success'
+        ? accountExists ? draft.account : null
+        : draft.account || null
+
     setError('')
     setSaving(true)
     try {
-      await props.onSave({ ...draft, title, amount })
+      await props.onSave({
+        title,
+        description: draft.description,
+        type: draft.type,
+        amount,
+        date: draft.date,
+        category: draft.category,
+        account,
+      })
     } catch (e) {
       setError(
         e instanceof Error
@@ -148,6 +166,23 @@ export function TransactionForm(props: TransactionFormProps) {
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="tx-account">Счёт</label>
+          <select
+            id="tx-account"
+            value={accountExists ? draft.account : ''}
+            disabled={accountsLoad.status === 'loading'}
+            onChange={(e) => setDraft({ ...draft, account: e.target.value })}
+          >
+            <option value="">Без счёта</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
               </option>
             ))}
           </select>

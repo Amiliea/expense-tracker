@@ -29,6 +29,7 @@ export function EditTransactionPage({ transactions, onUpdate }: EditTransactionP
     amount: String(transaction.amount),
     date: transaction.date,
     category: transaction.category,
+    account: transaction.account ?? '',
   }
 
   return (

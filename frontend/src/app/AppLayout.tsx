@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import {
-  BarChart3, Ellipsis, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet,
+  BarChart3, Ellipsis, LogOut, Plus, Receipt, Tags, Target, TrendingUp, Wallet, Landmark
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -11,7 +11,7 @@ type AppLayoutProps = {
 
 export function AppLayout({ userEmail }: AppLayoutProps) {
   const { pathname } = useLocation()
-  const moreActive = pathname.startsWith('/categories') || pathname.startsWith('/summary')
+  const moreActive = pathname.startsWith('/categories') || pathname.startsWith('/summary') || pathname.startsWith('/accounts')
 
   return (
     <div className="app">
@@ -82,6 +82,9 @@ export function AppLayout({ userEmail }: AppLayoutProps) {
           <Target size={22} />
           <span>Цели</span>
         </NavLink>
+        <NavLink className="nav-link" to="/accounts">
+  <Landmark size={18} /><span className="nav-label">Счета</span>
+</NavLink>
         <NavLink to="/more" className={({ isActive }) => (isActive || moreActive ? 'active' : '')}>
           <Ellipsis size={22} />
           <span>Ещё</span>

@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
-import { ChevronRight, Tags, TrendingUp } from 'lucide-react'
+import { ChevronRight, Landmark, Tags, TrendingUp } from 'lucide-react'
+
 
 const items = [
   { to: '/categories', icon: Tags, title: 'Категории', hint: 'Цвета, иконки, свои категории' },
   { to: '/summary', icon: TrendingUp, title: 'Сводка', hint: 'Итоги с сервера (Node API)' },
+  { to: '/accounts', icon: Landmark, title: 'Счета', hint: 'Наличные, карты, балансы' },
 ]
 
 export function MorePage() {

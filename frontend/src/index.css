@@ -991,3 +991,16 @@ button.tx-delete {
   .goal-actions { grid-template-columns: 1fr 1fr; }
   .goal-actions input { grid-column: 1 / -1; }
 }
+
+.acc-total {
+  display: grid; gap: 4px; padding: 18px; margin-bottom: 18px; border-radius: 20px; color: #fff;
+  background: linear-gradient(135deg, #6366f1, #ec4899);
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35);
+  animation: cardIn 0.35s ease backwards;
+}
+.acc-total span { opacity: 0.85; font-size: 14px; }
+.acc-total strong { font-size: 28px; letter-spacing: -0.02em; }
+.acc-total strong.neg { color: #fecdd3; }
+.acc-total small { opacity: 0.8; }
+.acc-balance { font-weight: 700; white-space: nowrap; }
+.acc-balance.neg { color: #f43f5e; }

@@ -12,7 +12,10 @@ type NewTransaction = {
   amount: number
   date: string
   category: string
+  account: string | null
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function validateBody(body: unknown): NewTransaction {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
@@ -47,6 +50,15 @@ function validateBody(body: unknown): NewTransaction {
   const category = typeof b.category === 'string' ? b.category.trim() : ''
   if (category === '') problems.push('category: обязательное поле')
 
+  let account: string | null = null
+  if (b.account !== undefined && b.account !== null) {
+    if (typeof b.account !== 'string' || !UUID.test(b.account)) {
+      problems.push('account: идентификатор счёта или null')
+    } else {
+      account = b.account
+    }
+  }
+
   if (problems.length > 0) {
     throw new HttpError(400, 'VALIDATION_ERROR', `Некорректные данные: ${problems.join('; ')}.`)
   }
@@ -58,6 +70,7 @@ function validateBody(body: unknown): NewTransaction {
     amount: amount as number,
     date: b.date as string,
     category,
+    account,
   }
 }
 
@@ -79,18 +92,33 @@ transactionsRouter.post(
       throw new HttpError(400, 'UNKNOWN_CATEGORY', `Категория «${input.category}» не найдена или недоступна.`)
     }
 
+    if (input.account) {
+      const { data: account, error: accountError } = await client
+        .from('accounts')
+        .select('id')
+        .eq('id', input.account)
+        .maybeSingle()
+      if (accountError) {
+        throw new HttpError(502, 'DATABASE_ERROR', `Не удалось проверить счёт: ${accountError.message}`)
+      }
+      if (!account) {
+        throw new HttpError(400, 'UNKNOWN_ACCOUNT', 'Счёт не найден или недоступен.')
+      }
+    }
+
     const { data, error } = await client
       .from('transactions')
       .insert({
-        owner_id: userId, 
+        owner_id: userId,
         title: input.title,
         description: input.description,
         type: input.type,
         amount: input.amount,
         date: input.date,
         category_id: input.category,
+        account_id: input.account,
       })
-      .select('id, title, description, type, amount, date, category_id')
+      .select('id, title, description, type, amount, date, category_id, account_id')
       .single()
 
     if (error) {
@@ -106,6 +134,7 @@ transactionsRouter.post(
       amount: Number(data.amount),
       date: data.date,
       category: data.category_id,
+      account: data.account_id ?? null,
     })
   }),
 )

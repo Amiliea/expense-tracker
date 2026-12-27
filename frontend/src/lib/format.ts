@@ -12,3 +12,6 @@ export function shortDate(iso: string): string {
     month: 'short',
   })
 }
+
+export const rub = (n: number) =>
+  `${n.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ₽`

@@ -5,7 +5,7 @@ import { createTransactionViaApi } from './api'
 export async function getTransactions(): Promise<Transaction[]> {
   const { data, error } = await supabase
     .from('transactions')
-    .select('id, title, description, type, amount, date, category_id')
+    .select('id, title, description, type, amount, date, category_id, account_id')
     .order('date', { ascending: false })
 
   if (error) throw new Error(`Не удалось загрузить операции: ${error.message}`)
@@ -18,6 +18,7 @@ export async function getTransactions(): Promise<Transaction[]> {
     amount: Number(row.amount),
     date: row.date,
     category: row.category_id,
+    account: row.account_id ?? null,
   }))
 }
 
@@ -36,6 +37,7 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
       amount: input.amount,
       date: input.date,
       category_id: input.category,
+      account_id: input.account,
     })
     .eq('id', id)
     .select('id')
